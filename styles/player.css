@@ -27,7 +27,9 @@
   font: 600 11px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif;
   letter-spacing: 0.03em;
   cursor: pointer;
-  opacity: 0.45;
+  /* Resting is invisible: the tuck strip is a hover affordance, not a mark on
+   * the video. The hover and focus rules below are the only ways to see it. */
+  opacity: 0;
   z-index: 0;
   -moz-window-dragging: no-drag;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
@@ -38,9 +40,9 @@
   display: none;
 }
 
-/* The strip is a target, not a surface: nothing is painted over the video, at
- * rest or on hover. Only the arrow and the words get brighter. */
-#pip-tuck-away-overlay:hover,
+/* The strip belongs with the controls. It appears only once a press has
+ * handed them over; a hover on its own reveals nothing. */
+:root[pip-controls] #pip-tuck-away-overlay,
 #pip-tuck-away-overlay:focus-visible {
   opacity: 1;
   background: transparent;
@@ -207,10 +209,39 @@
   cursor: default !important;
 }
 
+/* ---------- a free player: controls wait for a press ------------------ */
+
+/* A free player shows the video alone at rest, and the tuck strip on hover.
+ * Only .control-item elements go quiet, so the overlay, which is not one,
+ * keeps its own hover rule and stays reachable. */
+:root[pip-tuck-away-rest] .control-item {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+:root[pip-tuck-away-rest] #controls {
+  cursor: default !important;
+}
+
+/* The strip is part of the controls: at rest it takes no press and paints
+ * nothing, so a hover cannot leave a bare arrow on the video. */
+:root[pip-tuck-away-rest] #pip-tuck-away-overlay {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Keyboard focus is the keyboard's hover: reaching a control shows them all. */
+:root[pip-tuck-away-rest] #controls:focus-within .control-item {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
 /* A press hands the controls over for a couple of seconds: Firefox only shows
  * them when a pointer enters the window, and a peek has already used that. */
 :root[pip-controls] .control-item {
   opacity: 1 !important;
+  pointer-events: auto !important;
 }
 
 /* ---------- the tucked look: frosted video, chevron badge ------------- */
@@ -250,8 +281,17 @@
 
 /* The peek owns the window while it is out, and the badge has nothing to
  * point at then. */
-:root[pip-peeking] #pip-tuck-away-badge {
+/* The tucked rule above carries :not([pip-fullscreen]), which makes it more
+ * specific than a bare [pip-peeking] selector. Carry the tuck state too so
+ * this hide wins while the player is out, and loses again once it is back in. */
+:root[pip-peeking][pip-tucked] #pip-tuck-away-badge {
   display: none;
+}
+
+/* A handle belongs to a strip. Once the player is out, nothing may leave a
+ * bare chevron in a corner, whatever state attributes were left behind. */
+:root:not([pip-tucked]) #pip-tuck-away-badge {
+  display: none !important;
 }
 
 :root[pip-tucked="left"] #pip-tuck-away-badge {

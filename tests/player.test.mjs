@@ -1277,7 +1277,7 @@ const check = (name, actual, expected) => {
   const css = t.overlayStyle()?.textContent ?? "";
   check("side strips are 20% wide and 90% tall", /data-side=right\]\{right:0;top:5%;width:20%;height:90%\}/.test(css), true);
   check("top and bottom strips are 90% wide and 20% tall", /data-side=top\]\{top:0;left:5%;width:90%;height:20%\}/.test(css), true);
-  check("it is transparent until hovered", /opacity:0\.45/.test(css), true);
+  check("it is invisible until hovered", /opacity:0;z-index:0/.test(css), true);
   check("each side gets its own arrow", css.includes("data-side=top] .pip-tuck-away-arrow"), true);
 }
 
@@ -1421,7 +1421,11 @@ const check = (name, actual, expected) => {
     true
   );
   check("and points back out", css.includes(":root[pip-tucked=right] #pip-tuck-away-badge::after{transform:rotate(-45deg)}"), true);
-  check("the badge steps aside for a peek", css.includes(":root[pip-peeking] #pip-tuck-away-badge{display:none}"), true);
+  check(
+    "the badge steps aside for a peek, with enough weight to beat the tucked rule",
+    css.includes(":root[pip-peeking][pip-tucked] #pip-tuck-away-badge{display:none}"),
+    true
+  );
 }
 
 // O3d. a click on the strip brings the player out, and the badge takes no events
@@ -1505,8 +1509,8 @@ const check = (name, actual, expected) => {
   const t = mk({});
   const css = t.tuckStyle()?.textContent ?? "";
   check(
-    "the hover state has no wash",
-    css.includes("#pip-tuck-away-overlay:hover,#pip-tuck-away-overlay:focus-visible{opacity:1;background:transparent;outline:none}"),
+    "the shown state has no wash",
+    css.includes(":root[pip-controls] #pip-tuck-away-overlay,#pip-tuck-away-overlay:focus-visible{opacity:1;background:transparent;outline:none}"),
     true
   );
   check("and no dark glass anywhere on the strip", css.includes("rgba(0,0,0,0.3)"), false);
@@ -2246,6 +2250,85 @@ for (const r of results) {
   check("malformed width falls back to the normal strip", t.api.stats().sliver, 24);
   check("malformed size leaves native sizing intact", t.api.size().want, null);
   check("malformed location leaves native placement intact", t.api.place().want, null);
+}
+
+// FIT. a free player shows only the video and the tuck strip on hover
+{
+  const t = mk({});
+  const css = t.overlayStyle()?.textContent ?? "";
+  check("free player starts at rest", t.attrs.has("pip-tuck-away-rest"), true);
+  check("a free player is not bare", t.attrs.has("pip-tuck-away-bare"), false);
+  check("and shows no controls", t.attrs.has("pip-controls"), false);
+  check(
+    "rest hides only control items, with pointer events too",
+    css.includes(":root[pip-tuck-away-rest] .control-item{opacity:0 !important;pointer-events:none !important;transition:none !important}"),
+    true
+  );
+  check("the overlay is not one of those items", t.overlay()?.className ?? "", "");
+  check("the overlay is invisible at rest", /opacity:0;z-index:0/.test(css), true);
+  check("and returns on hover or focus", css.includes("#pip-tuck-away-overlay:hover,#pip-tuck-away-overlay:focus-visible{opacity:1"), true);
+  check("keyboard focus still reaches the controls", css.includes(":root[pip-tuck-away-rest] #controls:focus-within .control-item{"), true);
+  check("the hand-over restores pointer events", css.includes(":root[pip-controls] .control-item{opacity:1 !important;pointer-events:auto !important}"), true);
+}
+
+// FITb. hovering a free player does not ask for the controls
+{
+  const t = mk({});
+  t.mouseEnter();
+  t.flush();
+  check("a hover leaves the player resting", t.attrs.has("pip-tuck-away-rest"), true);
+  check("and brings up no controls", t.attrs.has("pip-controls"), false);
+  check("nor a bare reveal", t.attrs.has("pip-tuck-away-bare"), false);
+}
+
+// FITc. one press asks for every control, but does not tuck and does not play
+{
+  const t = mk({});
+  t.clickPlayer();
+  check("a press asks for the controls", t.attrs.has("pip-controls"), true);
+  check("rest lifts while they are shown", t.attrs.has("pip-tuck-away-rest"), false);
+  check("the player is still free", t.api.isTucked(), false);
+  check("no bare reveal is involved", t.attrs.has("pip-tuck-away-bare"), false);
+  t.setHover(false);
+  t.advance(3000);
+  t.runTimers();
+  check("the controls go away once the pointer leaves", t.attrs.has("pip-controls"), false);
+  check("and the player rests again", t.attrs.has("pip-tuck-away-rest"), true);
+}
+
+// FITd. tuck state and free state never carry the resting mark together
+{
+  const t = mk({});
+  t.api.tuck("right");
+  check("rest is off while tucked", t.attrs.has("pip-tuck-away-rest"), false);
+  t.api.untuck();
+  check("rest is back when the player comes out", t.attrs.has("pip-tuck-away-rest"), true);
+  const auto = mk({ "pip-tuck-away.auto-tuck": true });
+  auto.runTimers();
+  auto.flush();
+  check("and a player that opens tucked never rests", auto.attrs.has("pip-tuck-away-rest"), false);
+}
+
+// FITe. a bare chevron never survives the tuck
+{
+  const t = mk({});
+  const css = t.tuckStyle()?.textContent ?? "";
+  check(
+    "no handle once the player is out",
+    css.includes(":root:not([pip-tucked]) #pip-tuck-away-badge{display:none !important}"),
+    true
+  );
+  t.mouseEnter();
+  t.flush();
+  check("a hover alone shows no controls", t.attrs.has("pip-controls"), false);
+  check("and never enters bare mode", t.attrs.has("pip-tuck-away-bare"), false);
+  check("the strip is gated on the controls", css.includes(":root[pip-controls] #pip-tuck-away-overlay{"), true);
+  check("with no hover-only reveal left", css.includes("#pip-tuck-away-overlay:hover"), false);
+  check(
+    "rest hides the strip too",
+    css.includes(":root[pip-tuck-away-rest] #pip-tuck-away-overlay{opacity:0 !important;pointer-events:none !important}"),
+    true
+  );
 }
 
 console.log(`\n${results.length - failed}/${results.length} passed`);

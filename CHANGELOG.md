@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5 (2026-11-29)
+
+- A floating player now shows just the video until you click it. The playback
+  controls and the tuck arrow stay out of the way while you hover, and one
+  click brings them back. Move the pointer off and they go away again.
+- When you peek at a tucked player, the frosted strip and its arrow step aside
+  while the video is out, then come back when the player tucks in again.
+- Dragging a tucked player back onto the screen no longer leaves the controls
+  stuck on the video.
+
 ## 1.0.4 (2026-11-19)
 
 - A fullscreen player no longer carries the dim that comes with the controls. The

@@ -65,6 +65,10 @@
   const EDGE_BAND = 12; // px from the screen edge where :hover is not trustworthy
   const REVEAL_COOLDOWN = 250; // after a retract, no new reveal at once
   const BARE_ATTR = "pip-tuck-away-bare";
+  // A free player shows only the video at rest: its controls wait for a press.
+  // BARE_ATTR is for a peek and switches the whole layer off; this one hides
+  // only the control items so the tuck overlay stays visible on hover.
+  const REST_ATTR = "pip-tuck-away-rest";
   const ARM_ATTR = "pip-armed"; // an edge the player is already hanging over
   const ARM_POLL = 200; // ms between checks for a window dragged past an edge
   const DRIFT_PX = 3; // movement by anyone else that counts as a drag
@@ -465,6 +469,33 @@
     }
   };
 
+  /**
+   * Match the resting state to the player state. A free, unfrosted player that
+   * is not showing its controls is quiet; every other state is not. Called on
+   * every state change so the attribute cannot be left behind.
+   */
+  const setItemsQuiet = (on) => {
+    for (const node of layerControls()) {
+      if (on) {
+        node.style?.setProperty?.("opacity", "0", "important");
+        node.style?.setProperty?.("pointer-events", "none", "important");
+      } else {
+        node.style?.removeProperty?.("opacity");
+        node.style?.removeProperty?.("pointer-events");
+      }
+    }
+  };
+
+  const syncRest = () => {
+    const quiet =
+      state === "free" && !peeked && !document.fullscreenElement && !root.hasAttribute(CONTROLS_ATTR);
+    root.toggleAttribute(REST_ATTR, quiet);
+    // Firefox raises the controls on hover with rules of its own that a sheet
+    // cannot outrank. The items themselves carry the off state inline, the way
+    // a bare peek switches the whole layer off, so a hover reveals nothing.
+    setItemsQuiet(quiet);
+  };
+
   /** Drop a reveal and its timers without moving the window. */
   const ZIA_TUCK_PREF = "zia.pip.tuck";
   let ziaTuckHeld = null; // what Zia's own setting was before a peek took it
@@ -513,6 +544,7 @@
     peeked = false;
     handBackZiaTuck();
     revealing = false;
+    syncRest();
     clearLeave();
     stopPoll();
     root.removeAttribute("pip-peeking");
@@ -537,6 +569,7 @@
     spot = side || spot || nearestSide();
     state = "tucked";
     root.setAttribute("pip-tucked", spot);
+    syncRest();
     // Tucking onto another edge changes which axis is the real one.
     syncHome();
     glide(...tuckedPos(spot));
@@ -554,6 +587,7 @@
     state = "free";
     spot = null;
     root.removeAttribute("pip-tucked");
+    syncRest();
     glide(...homePos());
     updateOverlay();
     reflectButton();
@@ -591,6 +625,7 @@
     if (spot) {
       root.setAttribute("pip-tucked", spot);
     }
+    syncRest();
     glideId++; // cancel anything already in flight
     const settle = () => {
       if (state !== "tucked" || peeked) {
@@ -761,6 +796,7 @@
     revealing = true;
     clearLeave();
     root.setAttribute("pip-peeking", "");
+    syncRest();
     setBare(true);
     frostNothing();
     // The strip belongs to the control layer and a peek is not one.
@@ -984,6 +1020,20 @@
       }, CLICK_SPLIT);
       return;
     }
+    // A resting free player keeps its controls out of the way until a press.
+    // Show them at once, but hold their buttons inert for the split so a
+    // second press still reaches #controls and can become the player's
+    // fullscreen gesture.
+    if (state === "free" && !peeked && !document.fullscreenElement && root.hasAttribute(REST_ATTR)) {
+      offerControls();
+      setLayerInert(true);
+      cancelScheduledClick();
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        setLayerInert(false);
+      }, CLICK_SPLIT);
+      return;
+    }
     if (state !== "tucked" || peeked) {
       return;
     }
@@ -1046,6 +1096,7 @@
     } else {
       root.removeAttribute(FULLSCREEN_ATTR);
     }
+    syncRest();
     // The tuck target is a band of the window, which a full screen has no use
     // for, so the overlay is decided again with the new state in hand.
     updateOverlay();
@@ -1115,6 +1166,7 @@
     setArmed(null);
     home = { x: window.screenX, y: window.screenY };
     persistHome();
+    syncRest();
     updateOverlay();
     refreshSide();
     reflectButton();
@@ -1768,11 +1820,13 @@
       controlsTimer = null;
     }
     root.removeAttribute(CONTROLS_ATTR);
+    syncRest();
   };
 
   const offerControls = () => {
     hideControlLayer(false);
     root.setAttribute(CONTROLS_ATTR, "");
+    syncRest();
     if (controlsTimer) {
       clearTimeout(controlsTimer);
     }
@@ -2206,6 +2260,7 @@
   applyWidth();
   applyOpenDefaults();
   wrapVideoResize();
+  syncRest();
 
   // One timer for the life of the window: a size read and four subtractions
   // every 200ms, which is what notices a player dragged past an edge.
@@ -2288,6 +2343,7 @@
     }
     animating = false;
     root.removeAttribute(CONTROLS_ATTR);
+    root.removeAttribute(REST_ATTR);
     root.removeAttribute(FROST_ATTR);
     root.removeAttribute("pip-tucked");
     root.removeAttribute("pip-peeking");
