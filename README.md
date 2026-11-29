@@ -8,8 +8,8 @@ A Sine mod for Zen's picture-in-picture player.
 
 ![Zen Browser](https://img.shields.io/badge/Zen-Browser-f76f53?style=flat-square)
 ![Sine mod](https://img.shields.io/badge/Sine-mod-6e56cf?style=flat-square)
-[![Version: 1.0.6](https://img.shields.io/badge/version-1.0.6-informational?style=flat-square)](https://github.com/apoapostolov/Zen-PiP-Tuck-Away/releases/tag/v1.0.6)
-[![Released: 2026-11-29](https://img.shields.io/badge/released-2026--11--29-informational?style=flat-square)](https://github.com/apoapostolov/Zen-PiP-Tuck-Away/releases/tag/v1.0.6)
+[![Version: 1.0.5](https://img.shields.io/badge/version-1.0.5-informational?style=flat-square)](https://github.com/apoapostolov/Zen-PiP-Tuck-Away/releases/tag/v1.0.5)
+[![Released: 2026-11-29](https://img.shields.io/badge/released-2026--11--29-informational?style=flat-square)](https://github.com/apoapostolov/Zen-PiP-Tuck-Away/releases/tag/v1.0.5)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 </div>

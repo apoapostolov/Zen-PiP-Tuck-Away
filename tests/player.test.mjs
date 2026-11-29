@@ -2339,6 +2339,17 @@ for (const r of results) {
   check("and a player that opens tucked never rests", auto.attrs.has("pip-tuck-away-rest"), false);
 }
 
+// FITe2. the tuck hint leaves with the controls, so the layer fades too
+{
+  const t = mk({});
+  const css = t.tuckStyle()?.textContent ?? "";
+  check(
+    "the control layer fades, so the hint does not vanish on the spot",
+    css.includes("#controls{transition:opacity 160ms linear}"),
+    true
+  );
+}
+
 // FITe. a bare chevron never survives the tuck
 {
   const t = mk({});

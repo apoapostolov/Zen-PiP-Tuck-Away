@@ -211,6 +211,14 @@
 
 /* ---------- a free player: controls wait for a press ------------------ */
 
+/* Firefox fades its own controls out at the end of their hold. The tuck hint
+ * lives in the same layer, so the layer has to fade with them: without a
+ * transition on it, switching the layer off at the end of a click hand-over
+ * made the hint vanish on the spot instead of leaving with the controls. */
+#controls {
+  transition: opacity 160ms linear;
+}
+
 /* A free player shows the video alone at rest, and the tuck strip on hover.
  * Only .control-item elements go quiet, so the overlay, which is not one,
  * keeps its own hover rule and stays reachable. */
