@@ -474,26 +474,22 @@
    * is not showing its controls is quiet; every other state is not. Called on
    * every state change so the attribute cannot be left behind.
    */
-  const setItemsQuiet = (on) => {
-    for (const node of layerControls()) {
-      if (on) {
-        node.style?.setProperty?.("opacity", "0", "important");
-        node.style?.setProperty?.("pointer-events", "none", "important");
-      } else {
-        node.style?.removeProperty?.("opacity");
-        node.style?.removeProperty?.("pointer-events");
-      }
-    }
-  };
+  const restQuiet = () =>
+    state === "free" && !peeked && !document.fullscreenElement && !root.hasAttribute(CONTROLS_ATTR);
+
+  /**
+   * One place decides the control layer's inline opacity. Firefox raises the
+   * layer on hover with rules of its own, and the dim gradient and the time
+   * labels live on the layer itself rather than on buttons, so hiding items
+   * alone leaves them showing. An inline opacity on the layer beats every
+   * stylesheet rule, and one owner for it keeps a bare peek and a resting free
+   * player from undoing each other.
+   */
+  const syncLayer = () => hideControlLayer(bare || restQuiet());
 
   const syncRest = () => {
-    const quiet =
-      state === "free" && !peeked && !document.fullscreenElement && !root.hasAttribute(CONTROLS_ATTR);
-    root.toggleAttribute(REST_ATTR, quiet);
-    // Firefox raises the controls on hover with rules of its own that a sheet
-    // cannot outrank. The items themselves carry the off state inline, the way
-    // a bare peek switches the whole layer off, so a hover reveals nothing.
-    setItemsQuiet(quiet);
+    root.toggleAttribute(REST_ATTR, restQuiet());
+    syncLayer();
   };
 
   /** Drop a reveal and its timers without moving the window. */
@@ -745,7 +741,7 @@
    */
   const setBare = (on) => {
     bare = !!on;
-    hideControlLayer(bare);
+    syncLayer();
     if (!bare) {
       if (root.hasAttribute(BARE_ATTR)) {
         root.removeAttribute(BARE_ATTR);
@@ -1414,8 +1410,36 @@
     }
   };
 
+  /**
+   * The layer is switched off inline at rest, which a :focus-within rule in a
+   * sheet cannot undo. Reaching a control with the keyboard therefore takes
+   * the same route as a press: hand the controls over before they can be used.
+   */
+  const onControlsFocus = (event) => {
+    if (!restQuiet()) {
+      return;
+    }
+    try {
+      if (!event?.target?.closest?.("#controls")) {
+        return;
+      }
+    } catch (err) {
+      return;
+    }
+    offerControls();
+  };
+
+  const controlsFocused = () => {
+    try {
+      return Boolean(document.getElementById("controls")?.matches?.(":focus-within"));
+    } catch (err) {
+      return false;
+    }
+  };
+
   document.addEventListener("contextmenu", onContextMenu, true);
   document.addEventListener("click", onClickPlayer, true);
+  document.addEventListener("focusin", onControlsFocus, true);
   for (const node of [window, document]) {
     node.addEventListener("draggableregionleftmousedown", onDragRegionPress, true);
   }
@@ -1824,7 +1848,6 @@
   };
 
   const offerControls = () => {
-    hideControlLayer(false);
     root.setAttribute(CONTROLS_ATTR, "");
     syncRest();
     if (controlsTimer) {
@@ -1836,7 +1859,7 @@
       // already spent the pointer-enter that would have shown them. A pointer
       // still on the player is a person still looking at the controls, so the
       // hand-over is renewed instead of expiring under them.
-      if (!document.fullscreenElement && (peeked || hovering())) {
+      if (!document.fullscreenElement && (peeked || hovering() || controlsFocused())) {
         offerControls();
         return;
       }
@@ -2320,6 +2343,7 @@
     settleTimers = [];
     document.removeEventListener("contextmenu", onContextMenu, true);
     document.removeEventListener("click", onClickPlayer, true);
+    document.removeEventListener("focusin", onControlsFocus, true);
     for (const node of [window, document]) {
       node.removeEventListener("draggableregionleftmousedown", onDragRegionPress, true);
     }

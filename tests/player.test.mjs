@@ -1808,7 +1808,11 @@ const check = (name, actual, expected) => {
 // 11b4. a fullscreen video has no dim over it
 {
   const t = mk({});
-  check("nothing hidden before fullscreen", t.controls.style.props.opacity ?? null, null);
+  check(
+    "a resting free player already hides the layer",
+    t.controls.style.props.opacity,
+    { value: "0", priority: "important" }
+  );
   t.doc.fullscreenElement = {};
   t.docFire("fullscreenchange");
   t.flush();
@@ -1848,7 +1852,11 @@ const check = (name, actual, expected) => {
   t.doc.fullscreenElement = null;
   t.docFire("fullscreenchange");
   t.flush();
-  check("the layer is back", t.controls.style.props.opacity ?? null, null);
+  check(
+    "leaving fullscreen returns a free player to rest, so the layer stays off",
+    t.controls.style.props.opacity,
+    { value: "0", priority: "important" }
+  );
   check("and the player is not left bare", t.attrs.has("pip-tuck-away-bare"), false);
 }
 
@@ -2279,6 +2287,28 @@ for (const r of results) {
   check("a hover leaves the player resting", t.attrs.has("pip-tuck-away-rest"), true);
   check("and brings up no controls", t.attrs.has("pip-controls"), false);
   check("nor a bare reveal", t.attrs.has("pip-tuck-away-bare"), false);
+  // The dim and the time labels are painted on #controls itself, not on its
+  // buttons, so hiding items alone would leave them showing on hover. The
+  // whole layer carries the off state inline, which Firefox's own hover rules
+  // cannot outrank.
+  check(
+    "the whole layer, dim and labels included, is switched off at rest",
+    t.controls.style.props.opacity,
+    { value: "0", priority: "important" }
+  );
+}
+
+// FITb2. a press clears the layer so the dim and labels come back with the controls
+{
+  const t = mk({});
+  check("hidden while resting", t.controls.style.props.opacity?.value, "0");
+  t.clickPlayer();
+  check("a press restores the layer", t.controls.style.props.opacity ?? null, null);
+  check("with the controls handed over", t.attrs.has("pip-controls"), true);
+  t.setHover(false);
+  t.advance(3000);
+  t.runTimers();
+  check("and the layer goes off again when the hold ends", t.controls.style.props.opacity?.value, "0");
 }
 
 // FITc. one press asks for every control, but does not tuck and does not play

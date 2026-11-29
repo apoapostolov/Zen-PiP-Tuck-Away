@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 (2026-11-29)
+
+- The screen dim and the time readout on a floating player now wait for a click
+  as well. Hovering alone no longer brings them up before the other controls.
+
 ## 1.0.5 (2026-11-29)
 
 - A floating player now shows just the video until you click it. The playback
