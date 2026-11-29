@@ -4,8 +4,9 @@
 
 - A floating player now shows just the video until you click it. The playback
   controls, the screen dim, the time readout and the tuck arrow stay out of the
-  way while you hover, and one click brings them back. When they go away again
-  after a click, the tuck arrow fades out with them.
+  way while you hover, and one click brings them back. That click only shows the
+  controls: it will not also press the control sitting under the pointer. When
+  they go away again after a click, the tuck arrow fades out with them.
 - When you peek at a tucked player, the frosted strip and its arrow step aside
   while the video is out, then come back when the player tucks in again.
 - Dragging a tucked player back onto the screen no longer leaves the controls

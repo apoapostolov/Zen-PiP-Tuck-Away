@@ -2339,6 +2339,35 @@ for (const r of results) {
   check("and a player that opens tucked never rests", auto.attrs.has("pip-tuck-away-rest"), false);
 }
 
+// FITf. the press that reveals the controls does not also fire the control under it
+{
+  const t = mk({});
+  // A target inside #controls: the real click would land on the tuck strip or
+  // a bar button, which has its own click handler.
+  const chrome = { closest: () => ({}) };
+  const first = t.docFire("click", { button: 0, detail: 1, target: chrome });
+  check("the press brings the controls back", t.attrs.has("pip-controls"), true);
+  check("the control underneath is not fired", first.prevented, true);
+  check("and does not bubble", first.stopped, true);
+  const second = t.docFire("click", { button: 0, detail: 1, target: chrome });
+  check("the next click reaches the control", second.prevented ?? false, false);
+  check("and is not stopped", second.stopped ?? false, false);
+}
+
+// FITf2. the tuck strip is inert during the reveal press too
+{
+  const t = mk({});
+  check("strip has no inline pointer-events at rest", t.overlay().style.props["pointer-events"], null);
+  t.docFire("click", { button: 0, detail: 1, target: {} });
+  check(
+    "the strip is inert while the press is claimed",
+    t.overlay().style.props["pointer-events"],
+    { value: "none", priority: "important" }
+  );
+  t.runTimers();
+  check("and hittable again after the window", t.overlay().style.props["pointer-events"] ?? null, null);
+}
+
 // FITe2. the tuck hint leaves with the controls, so the layer fades too
 {
   const t = mk({});

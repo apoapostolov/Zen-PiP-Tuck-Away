@@ -975,6 +975,28 @@
         node.style?.removeProperty?.("pointer-events");
       }
     }
+    // The tuck strip is a div with a button role, so it is not in the button
+    // list above. Make it inert for the same window, or the press that brings
+    // it back also lands on it and tucks at once.
+    try {
+      const overlay = document.getElementById("pip-tuck-away-overlay");
+      if (on) {
+        overlay?.style?.setProperty?.("pointer-events", "none", "important");
+      } else {
+        overlay?.style?.removeProperty?.("pointer-events");
+      }
+    } catch (err) {
+      // A player without the strip needs nothing.
+    }
+  };
+
+  // A press that brings the controls back claims that press. The click that
+  // follows it must not also fire whatever control sits under the pointer.
+  // A timestamp rather than a boolean so a press that turned into a drag, and
+  // never produced a click, cannot swallow the next one.
+  let chromeSuppressedUntil = 0;
+  const claimRevealPress = () => {
+    chromeSuppressedUntil = Date.now() + CLICK_SPLIT + 150;
   };
 
   let lastPressAt = 0;
@@ -1008,6 +1030,7 @@
     if (bare && (peeked || document.fullscreenElement)) {
       setBare(false);
       offerControls();
+      claimRevealPress();
       setLayerInert(true);
       cancelScheduledClick();
       clickTimer = setTimeout(() => {
@@ -1022,6 +1045,7 @@
     // fullscreen gesture.
     if (state === "free" && !peeked && !document.fullscreenElement && root.hasAttribute(REST_ATTR)) {
       offerControls();
+      claimRevealPress();
       setLayerInert(true);
       cancelScheduledClick();
       clickTimer = setTimeout(() => {
@@ -1049,6 +1073,14 @@
       return;
     }
     if (isPlayerChrome(event.target)) {
+      // If this click is the tail of a press that only brought the controls
+      // back, stop it reaching the control underneath. The next click on the
+      // same spot is theirs.
+      if (Date.now() < chromeSuppressedUntil) {
+        chromeSuppressedUntil = 0;
+        event.preventDefault();
+        event.stopPropagation();
+      }
       return;
     }
     handlePress(event.detail);
@@ -1426,6 +1458,7 @@
     } catch (err) {
       return;
     }
+    claimRevealPress();
     offerControls();
   };
 
